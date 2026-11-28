@@ -12,7 +12,22 @@ from adbutils import Network
 from kthread_sleep import sleep
 from get_free_port import get_dynamic_ports
 import atexit
+import sys
 
+# Added an internal path helper (its like a GPS) to ensure Nuitka and PyInstaller can correctly locate files when __file__ points to invalid temp directories.
+
+def get_internal_path():
+    """Returns the internal path of the current module"""
+    if getattr(sys, 'frozen', False):
+        #for pyinstaller:
+        return sys.MEIPASS
+    elif hasattr(sys,'_MEIPASS'):
+        #for Nuitka:
+        return os.path.dirname(sys.executable)
+    else:
+        #for normal execution:
+        return os.path.dirname(os.path.abspath(__file__))
+    
 startupinfo = subprocess.STARTUPINFO()
 creationflags = 0 | subprocess.CREATE_NO_WINDOW
 startupinfo.wShowWindow = subprocess.SW_HIDE
@@ -162,7 +177,7 @@ class AdbShotUSB:
             mainprocess([adb_path, "start-server"])
         if connect_to_device:
             self.connect_to_device()
-        self.folder_here = os.path.normpath(os.path.abspath(os.path.dirname(__file__)))
+        self.folder_here = os.path.normpath(get_internal_path())
         self.scrcpy_path = os.path.normpath(
             os.path.join(self.folder_here, "scrcpy-server.jar")
         )
@@ -523,7 +538,7 @@ class AdbShotTCP:
         self.max_video_width = int(max_video_width)
         self.scrcpy_server_version = scrcpy_server_version
         self.forward_port = forward_port
-        self.folder_here = os.path.normpath(os.path.abspath(os.path.dirname(__file__)))
+        self.folder_here = os.path.normpath(get_internal_path())
         self.scrcpy_path = os.path.normpath(
             os.path.join(self.folder_here, "scrcpy-server.jar")
         )
